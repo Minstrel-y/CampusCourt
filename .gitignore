@@ -1,0 +1,8 @@
+src/backend/target/
+src/frontend/node_modules/
+src/frontend/dist/
+.DS_Store
+.idea/
+.env
+.env.*
+!.env.example

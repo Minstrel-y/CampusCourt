@@ -5,9 +5,12 @@ import com.campuscourt.backend.court.entity.Court;
 import com.campuscourt.backend.court.exception.CourtNotFoundException;
 import com.campuscourt.backend.court.service.CourtService;
 import com.campuscourt.backend.court.vo.CourtVO;
+import com.campuscourt.backend.court.vo.SlotAvailabilityVO;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 
 @RestController
 @RequestMapping("/api/courts")
@@ -39,6 +42,13 @@ public class CourtController {
         }
 
         return Result.success(toVO(court));
+    }
+
+    @GetMapping("/{id}/slots")
+    public Result<List<SlotAvailabilityVO>> listSlots(
+            @PathVariable Long id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return Result.success(courtService.listSlots(id, date));
     }
 
     private CourtVO toVO(Court court) {
