@@ -5,20 +5,33 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="0b7c5c2d-ac9b-4f45-ac4e-3acff0f1ba79" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/docs/requirements/01-requires.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Doc/CampusCourt_项目完整开发与课程交付手册.docx" beforeDir="false" afterPath="$PROJECT_DIR$/docs/requirements/CampusCourt_项目完整开发与课程交付手册.docx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Doc/《软件工程》课程期末综合实践要求.pdf" beforeDir="false" afterPath="$PROJECT_DIR$/docs/requirements/《软件工程》课程期末综合实践要求.pdf" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/backend/src/main/java/com/campuscourt/backend/court/exception/CourtNotFoundException.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/compiler.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/compiler.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/backend/src/main/java/com/campuscourt/backend/common/exception/GlobalExceptionHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/backend/src/main/java/com/campuscourt/backend/common/exception/GlobalExceptionHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/backend/src/main/java/com/campuscourt/backend/court/controller/CourtController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/backend/src/main/java/com/campuscourt/backend/court/controller/CourtController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/backend/src/main/java/com/campuscourt/backend/court/service/CourtService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/backend/src/main/java/com/campuscourt/backend/court/service/CourtService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/backend/src/main/java/com/campuscourt/backend/court/service/impl/CourtServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/backend/src/main/java/com/campuscourt/backend/court/service/impl/CourtServiceImpl.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Class" />
+      </list>
+    </option>
+  </component>
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="KubernetesApiPersistence"><![CDATA[{}]]></component>
+  <component name="KubernetesApiProvider"><![CDATA[{
+  "isMigrated": true
+}]]></component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 3
 }</component>
@@ -32,8 +45,14 @@
   </component>
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
+    "Database Script.schema.sql.executor": "Run",
+    "Database Script.seed.sql.executor": "Run",
+    "RequestMappingsPanelOrder0": "0",
+    "RequestMappingsPanelOrder1": "1",
+    "RequestMappingsPanelWidth0": "75",
+    "RequestMappingsPanelWidth1": "75",
     "RunOnceActivity.ShowReadmeOnStart": "true",
-    "Spring Boot.CampusCourtApplication.executor": "Run",
+    "Spring Boot.CampusCourtApplication.executor": "Debug",
     "git-widget-placeholder": "dev",
     "jdk.selected.JAVA_MODULE": "corretto-17 (2)",
     "kotlin-language-version-configured": "true",
@@ -47,6 +66,14 @@
     "project.structure.proportion": "0.0",
     "project.structure.side.proportion": "0.0",
     "vue.rearranger.settings.migration": "true"
+  },
+  "keyToStringList": {
+    "DatabaseDriversLRU": [
+      "mysql"
+    ],
+    "RunConfigurationTargetLRU": [
+      "fc7a432a-cab3-4dc4-aa79-3e523694b174"
+    ]
   }
 }]]></component>
   <component name="RecentsManager">
@@ -54,7 +81,19 @@
       <recent name="$PROJECT_DIR$/docs/requirements" />
     </key>
   </component>
-  <component name="RunManager">
+  <component name="RunManager" selected="Spring Boot.CampusCourtApplication">
+    <configuration name="schema.sql" type="DatabaseScript" editBeforeRun="true" temporary="true" nameIsGenerated="true">
+      <script-file value="$PROJECT_DIR$/database/schema.sql" />
+      <script-mode>FILE</script-mode>
+      <data-source id="fc7a432a-cab3-4dc4-aa79-3e523694b174" />
+      <method v="2" />
+    </configuration>
+    <configuration name="seed.sql" type="DatabaseScript" editBeforeRun="true" temporary="true" nameIsGenerated="true">
+      <script-file value="$PROJECT_DIR$/database/seed.sql" />
+      <script-mode>FILE</script-mode>
+      <data-source id="fc7a432a-cab3-4dc4-aa79-3e523694b174" />
+      <method v="2" />
+    </configuration>
     <configuration default="true" type="JetRunConfigurationType">
       <module name="CampusCourt" />
       <method v="2">
@@ -69,6 +108,10 @@
       </method>
     </configuration>
     <configuration name="CampusCourtApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" nameIsGenerated="true">
+      <option name="ACTIVE_PROFILES" value="local" />
+      <envs>
+        <env name="DB_PASSWORD" value="root" />
+      </envs>
       <option name="FRAME_DEACTIVATION_UPDATE_POLICY" value="UpdateClassesAndResources" />
       <module name="backend" />
       <option name="SPRING_BOOT_MAIN_CLASS" value="com.campuscourt.backend.CampusCourtApplication" />
@@ -76,6 +119,17 @@
         <option name="Make" enabled="true" />
       </method>
     </configuration>
+    <list>
+      <item itemvalue="Database Script.schema.sql" />
+      <item itemvalue="Database Script.seed.sql" />
+      <item itemvalue="Spring Boot.CampusCourtApplication" />
+    </list>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Database Script.seed.sql" />
+        <item itemvalue="Database Script.schema.sql" />
+      </list>
+    </recent_temporary>
   </component>
   <component name="SharedIndexes">
     <attachedChunks>
@@ -97,11 +151,33 @@
       <workItem from="1792407927230" duration="1000" />
       <workItem from="1792407936979" duration="2989000" />
       <workItem from="1792593105958" duration="32795000" />
-      <workItem from="1795613853269" duration="2054000" />
+      <workItem from="1795613853269" duration="17968000" />
     </task>
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <line-breakpoint enabled="true" type="java-line">
+          <url>file://$PROJECT_DIR$/src/backend/src/main/java/com/campuscourt/backend/court/controller/CourtController.java</url>
+          <line>31</line>
+          <option name="timeStamp" value="3" />
+        </line-breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
   </component>
 </project>

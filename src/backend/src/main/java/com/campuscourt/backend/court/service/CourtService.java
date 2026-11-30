@@ -6,6 +6,7 @@ import java.util.List;
 
 public interface CourtService {
 
-    List<Court> listCourts();
+    List<Court> listCourts(String status);
+    Court getCourtById(Long id);
 
 }
