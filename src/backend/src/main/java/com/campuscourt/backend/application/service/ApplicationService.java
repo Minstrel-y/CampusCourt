@@ -8,6 +8,8 @@ import java.util.List;
 
 public interface ApplicationService {
     ApplicationVO submit(SpecialApplicationRequest request);
+    ApplicationVO update(Long id, SpecialApplicationRequest request);
+    ApplicationVO cancel(Long id);
     ApplicationVO review(Long id, ReviewRequest request);
     List<ApplicationVO> mine();
     List<ApplicationVO> pending();

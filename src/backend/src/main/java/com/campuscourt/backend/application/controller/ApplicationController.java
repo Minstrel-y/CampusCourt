@@ -31,6 +31,16 @@ public class ApplicationController {
         return Result.success(service.mine());
     }
 
+    @PutMapping("/{id}")
+    public Result<ApplicationVO> update(@PathVariable Long id, @Valid @RequestBody SpecialApplicationRequest request) {
+        return Result.success(service.update(id, request));
+    }
+
+    @PostMapping("/{id}/cancel")
+    public Result<ApplicationVO> cancel(@PathVariable Long id) {
+        return Result.success(service.cancel(id));
+    }
+
     @GetMapping("/pending")
     public Result<List<ApplicationVO>> pending() {
         return Result.success(service.pending());

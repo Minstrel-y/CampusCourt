@@ -1,6 +1,5 @@
 package com.campuscourt.backend.application.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campuscourt.backend.application.dto.SpecialApplicationRequest;
 import com.campuscourt.backend.application.dto.ReviewRequest;
 import com.campuscourt.backend.application.entity.SpecialApplication;
@@ -30,6 +29,7 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Service
 public class ApplicationServiceImpl implements ApplicationService {
@@ -59,8 +59,15 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Transactional
     public ApplicationVO submit(SpecialApplicationRequest request) {
         Long userId = auth.requireRole("USER");
+        if (request.applicationReason() == null || request.applicationReason().trim().length() < 10) {
+            throw badRequest("申请理由至少填写10字");
+        }
         if (request.items().size() < 2) {
             throw badRequest("特殊申请至少包含两个时段");
+        }
+        if (applications.writtenFormColumnCount() != 6) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "特殊预约申请字段未就绪：请重启新版后端并检查启动日志中的数据库迁移结果");
         }
         List<BookingRequest> requested = request.items().stream()
                 .sorted(Comparator.comparing(BookingRequest::courtId)
@@ -83,6 +90,12 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
         SpecialApplication application = new SpecialApplication();
         application.setUserId(userId);
+        application.setApplicantName(request.applicantName().trim());
+        application.setContactPhone(request.contactPhone());
+        application.setOrganization(request.organization() == null ? null : request.organization().trim());
+        application.setActivityName(request.activityName().trim());
+        application.setParticipantCount(request.participantCount());
+        application.setApplicationReason(request.applicationReason().trim());
         application.setStatus("PENDING");
         application.setCreatedAt(now);
         application.setExpiresAt(now.plusHours(2));
@@ -115,6 +128,85 @@ public class ApplicationServiceImpl implements ApplicationService {
 
     @Override
     @Transactional
+    public ApplicationVO cancel(Long id) {
+        Long userId = auth.requireRole("USER");
+        List<SpecialApplicationItem> before = items.byApplication(id);
+        lockCourts(before.stream().map(SpecialApplicationItem::getCourtId).toList());
+        SpecialApplication application = requireOwnedPending(id, userId);
+        if (!sameItems(before, items.byApplication(id))) throw conflict("申请时段已变化，请刷新后重试");
+        if (applications.cancelByUser(id, userId) != 1) throw conflict("申请已处理");
+        if (occupancies.releaseApplication(id) != before.size()) throw conflict("申请时段释放失败");
+        application.setStatus("CANCELLED");
+        log.info("用户取消特殊申请：applicationId={}, userId={}", id, userId);
+        return ApplicationVO.from(application);
+    }
+
+    @Override
+    @Transactional
+    public ApplicationVO update(Long id, SpecialApplicationRequest request) {
+        Long userId = auth.requireRole("USER");
+        if (request.applicationReason() == null || request.applicationReason().trim().length() < 10) {
+            throw badRequest("申请理由至少填写10字");
+        }
+        if (request.items().size() < 2) throw badRequest("特殊申请至少包含两个时段");
+        List<BookingRequest> requested = request.items().stream()
+                .sorted(Comparator.comparing(BookingRequest::courtId)
+                        .thenComparing(BookingRequest::bookingDate)
+                        .thenComparing(BookingRequest::slotId)).toList();
+        if (requested.stream().distinct().count() != requested.size()) throw badRequest("申请包含重复时段");
+
+        List<SpecialApplicationItem> before = items.byApplication(id);
+        lockCourts(java.util.stream.Stream.concat(before.stream().map(SpecialApplicationItem::getCourtId),
+                requested.stream().map(BookingRequest::courtId)).toList());
+        SpecialApplication application = requireOwnedPending(id, userId);
+        if (!sameItems(before, items.byApplication(id))) throw conflict("申请时段已变化，请刷新后重试");
+        Set<BookingRequest> oldKeys = before.stream().map(this::itemKey).collect(java.util.stream.Collectors.toSet());
+        Set<BookingRequest> newKeys = Set.copyOf(requested);
+        LocalDateTime now = LocalDateTime.now();
+        for (BookingRequest key : requested) {
+            validateSlot(key, now, oldKeys.contains(key) ? "LOCKED" : "AVAILABLE");
+            if (oldKeys.contains(key) && !Objects.equals(id,
+                    occupancies.lockApplicationId(key.courtId(), key.bookingDate(), key.slotId()))) {
+                throw conflict("原申请时段锁定已失效");
+            }
+        }
+        for (SpecialApplicationItem old : before) {
+            if (newKeys.contains(itemKey(old))) continue;
+            if (occupancies.releaseApplicationSlot(old.getCourtId(), old.getBookingDate(), old.getSlotId(), id) != 1
+                    || items.deleteOwned(old.getItemId(), id) != 1) throw conflict("原申请时段释放失败");
+        }
+        for (BookingRequest key : requested) {
+            if (oldKeys.contains(key)) continue;
+            SpecialApplicationItem detail = new SpecialApplicationItem();
+            detail.setApplicationId(id);
+            detail.setCourtId(key.courtId());
+            detail.setBookingDate(key.bookingDate());
+            detail.setSlotId(key.slotId());
+            if (items.insert(detail) != 1) throw conflict("申请时段保存失败");
+            String status = occupancies.lockStatus(key.courtId(), key.bookingDate(), key.slotId());
+            try {
+                int claimed = status == null
+                        ? occupancies.insertLocked(key.courtId(), key.bookingDate(), key.slotId(), id)
+                        : "AVAILABLE".equals(status)
+                        ? occupancies.claimLock(key.courtId(), key.bookingDate(), key.slotId(), id) : 0;
+                if (claimed != 1) throw conflict("申请时段已被占用");
+            } catch (DuplicateKeyException e) {
+                throw conflict("申请时段已被占用");
+            }
+        }
+        if (applications.updateWrittenForm(id, userId, request) != 1) throw conflict("申请已处理");
+        application.setApplicantName(request.applicantName().trim());
+        application.setContactPhone(request.contactPhone());
+        application.setOrganization(request.organization() == null ? null : request.organization().trim());
+        application.setActivityName(request.activityName().trim());
+        application.setParticipantCount(request.participantCount());
+        application.setApplicationReason(request.applicationReason().trim());
+        log.info("用户编辑特殊申请：applicationId={}, userId={}", id, userId);
+        return ApplicationVO.from(application);
+    }
+
+    @Override
+    @Transactional
     public ApplicationVO review(Long id, ReviewRequest request) {
         Long adminId = auth.requireRole("ADMIN");
         // 与预约、维修统一先锁场地再锁申请，减少交叉事务死锁。
@@ -124,6 +216,7 @@ public class ApplicationServiceImpl implements ApplicationService {
             if (bookings.lockNormalCourt(courtId) == null) courtsNormal = false;
         }
         SpecialApplication application = requirePending(id);
+        if (!sameItems(details, items.byApplication(id))) throw conflict("申请时段已变化，请重新审核");
         if (!application.getExpiresAt().isAfter(LocalDateTime.now())) {
             expireLocked(application);
             return ApplicationVO.from(application);
@@ -184,25 +277,21 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Override
     public List<ApplicationVO> mine() {
         Long userId = auth.requireRole("USER");
-        return applications.selectList(new LambdaQueryWrapper<SpecialApplication>()
-                .eq(SpecialApplication::getUserId, userId)
-                .orderByDesc(SpecialApplication::getCreatedAt))
+        return applications.byUser(userId)
                 .stream().map(ApplicationVO::from).toList();
     }
 
     @Override
     public List<ApplicationVO> pending() {
         auth.requireRole("ADMIN");
-        return applications.selectList(new LambdaQueryWrapper<SpecialApplication>()
-                .eq(SpecialApplication::getStatus, "PENDING")
-                .orderByAsc(SpecialApplication::getExpiresAt))
+        return applications.pending()
                 .stream().map(ApplicationVO::from).toList();
     }
 
     @Override
     public List<SpecialApplicationItem> items(Long id) {
         Long userId = auth.requireRole("USER", "ADMIN");
-        SpecialApplication application = applications.selectById(id);
+        SpecialApplication application = applications.findById(id);
         if (application == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "申请不存在");
         if (!userId.equals(application.getUserId())) auth.requireRole("ADMIN");
         return items.byApplication(id);
@@ -239,6 +328,32 @@ public class ApplicationServiceImpl implements ApplicationService {
         if (application == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "申请不存在");
         if (!"PENDING".equals(application.getStatus())) throw conflict("申请已处理");
         return application;
+    }
+
+    private SpecialApplication requireOwnedPending(Long id, Long userId) {
+        SpecialApplication application = applications.lock(id);
+        if (application == null || !userId.equals(application.getUserId())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "申请不存在");
+        }
+        if (!"PENDING".equals(application.getStatus())) throw conflict("申请已处理，无法修改或取消");
+        if (!application.getExpiresAt().isAfter(LocalDateTime.now())) throw conflict("申请已超时，无法修改或取消");
+        return application;
+    }
+
+    private void lockCourts(List<Long> courtIds) {
+        for (Long courtId : courtIds.stream().distinct().sorted().toList()) {
+            if (bookings.lockCourt(courtId) == null) throw conflict("场地不存在：" + courtId);
+        }
+    }
+
+    private BookingRequest itemKey(SpecialApplicationItem item) {
+        return new BookingRequest(item.getCourtId(), item.getBookingDate(), item.getSlotId());
+    }
+
+    private boolean sameItems(List<SpecialApplicationItem> first, List<SpecialApplicationItem> second) {
+        return first.size() == second.size()
+                && first.stream().map(this::itemKey).collect(java.util.stream.Collectors.toSet())
+                .equals(second.stream().map(this::itemKey).collect(java.util.stream.Collectors.toSet()));
     }
 
     private void expireLocked(SpecialApplication application) {

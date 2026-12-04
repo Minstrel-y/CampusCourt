@@ -998,7 +998,7 @@ sys|schema||mysql.sys|localhost|TRIGGER|G</Grants>
       <CollationName>utf8mb4_0900_ai_ci</CollationName>
     </schema>
     <schema id="289" parent="1" name="campuscourt">
-      <LastIntrospectionLocalTimestamp>2026-11-29.11:36:51</LastIntrospectionLocalTimestamp>
+      <LastIntrospectionLocalTimestamp>2026-12-03.11:43:52</LastIntrospectionLocalTimestamp>
       <CollationName>utf8mb4_unicode_ci</CollationName>
     </schema>
     <schema id="290" parent="1" name="competition_db">
@@ -1229,7 +1229,7 @@ slot_id</ColNames>
       <Predicate>`status` in (_utf8mb4\&apos;NORMAL\&apos;,_utf8mb4\&apos;TEMP_CLOSED\&apos;,_utf8mb4\&apos;MAINTENANCE\&apos;,_utf8mb4\&apos;DISABLED\&apos;)</Predicate>
     </check>
     <column id="340" parent="304" name="court_id">
-      <AutoIncrement>1</AutoIncrement>
+      <AutoIncrement>11</AutoIncrement>
       <Comment>场地ID</Comment>
       <DasType>bigint|0s</DasType>
       <NotNull>1</NotNull>
@@ -1279,7 +1279,7 @@ slot_id</ColNames>
       <Predicate>`weekday` between 1 and 7</Predicate>
     </check>
     <column id="350" parent="305" name="rule_id">
-      <AutoIncrement>1</AutoIncrement>
+      <AutoIncrement>128</AutoIncrement>
       <DasType>bigint|0s</DasType>
       <NotNull>1</NotNull>
       <Position>1</Position>
@@ -1806,7 +1806,7 @@ created_at</ColNames>
       <Predicate>`start_time` &lt; `end_time`</Predicate>
     </check>
     <column id="458" parent="312" name="slot_id">
-      <AutoIncrement>1</AutoIncrement>
+      <AutoIncrement>7</AutoIncrement>
       <Comment>时段ID</Comment>
       <DasType>bigint|0s</DasType>
       <NotNull>1</NotNull>
@@ -2004,7 +2004,7 @@ slot_id</ColNames>
       <Predicate>`status` in (_utf8mb4\&apos;ACTIVE\&apos;,_utf8mb4\&apos;DISABLED\&apos;)</Predicate>
     </check>
     <column id="498" parent="315" name="user_id">
-      <AutoIncrement>1</AutoIncrement>
+      <AutoIncrement>2</AutoIncrement>
       <Comment>用户ID</Comment>
       <DasType>bigint|0s</DasType>
       <NotNull>1</NotNull>

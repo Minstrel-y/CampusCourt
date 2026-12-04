@@ -12,6 +12,12 @@ public class SpecialApplication {
     @TableId(value = "application_id", type = IdType.AUTO)
     private Long applicationId;
     private Long userId;
+    private String applicantName;
+    private String contactPhone;
+    private String organization;
+    private String activityName;
+    private Integer participantCount;
+    private String applicationReason;
     private String status;
     private LocalDateTime createdAt;
     private LocalDateTime expiresAt;

@@ -8,6 +8,7 @@ import com.campuscourt.backend.booking.mapper.BookingMapper;
 import com.campuscourt.backend.booking.mapper.OccupancyMapper;
 import com.campuscourt.backend.booking.service.BookingService;
 import com.campuscourt.backend.booking.vo.BookingVO;
+import com.campuscourt.backend.booking.vo.BookingDetailVO;
 import com.campuscourt.backend.court.mapper.SlotAvailabilityMapper;
 import com.campuscourt.backend.court.vo.SlotAvailabilityVO;
 import org.springframework.dao.DuplicateKeyException;
@@ -135,6 +136,14 @@ public class BookingServiceImpl implements BookingService {
                 .eq(Booking::getUserId, userId)
                 .orderByDesc(Booking::getBookingDate, Booking::getBookingId))
                 .stream().map(BookingVO::from).toList();
+    }
+
+    @Override
+    public BookingDetailVO detail(Long bookingId) {
+        Long userId = authService.requireRole("USER");
+        BookingDetailVO detail = bookings.detailOwned(bookingId, userId);
+        if (detail == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "预约不存在");
+        return detail;
     }
 
     private ResponseStatusException badRequest(String message) {

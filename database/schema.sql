@@ -53,7 +53,13 @@ CREATE TABLE IF NOT EXISTS court_opening_rule (
 CREATE TABLE IF NOT EXISTS special_application (
   application_id BIGINT NOT NULL AUTO_INCREMENT,
   user_id BIGINT NOT NULL,
-  status VARCHAR(20) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/APPROVED/REJECTED/EXPIRED/INVALIDATED',
+  applicant_name VARCHAR(50) NULL COMMENT '申请人姓名（旧数据允许为空）',
+  contact_phone VARCHAR(20) NULL COMMENT '申请联系电话（旧数据允许为空）',
+  organization VARCHAR(100) NULL COMMENT '所属单位',
+  activity_name VARCHAR(100) NULL COMMENT '活动名称',
+  participant_count INT NULL COMMENT '参与人数',
+  application_reason VARCHAR(1000) NULL COMMENT '书面申请理由',
+  status VARCHAR(20) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/APPROVED/REJECTED/EXPIRED/INVALIDATED/CANCELLED',
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   expires_at DATETIME NOT NULL,
   reviewed_by BIGINT NULL COMMENT '审核管理员',
@@ -65,7 +71,8 @@ CREATE TABLE IF NOT EXISTS special_application (
   KEY idx_application_reviewer (reviewed_by),
   CONSTRAINT fk_application_user FOREIGN KEY (user_id) REFERENCES sys_user(user_id),
   CONSTRAINT fk_application_reviewer FOREIGN KEY (reviewed_by) REFERENCES sys_user(user_id),
-  CONSTRAINT chk_application_status CHECK (status IN ('PENDING','APPROVED','REJECTED','EXPIRED','INVALIDATED')),
+  CONSTRAINT chk_application_status CHECK (status IN ('PENDING','APPROVED','REJECTED','EXPIRED','INVALIDATED','CANCELLED')),
+  CONSTRAINT chk_application_participant_count CHECK (participant_count IS NULL OR participant_count BETWEEN 1 AND 100),
   CONSTRAINT chk_application_expiry CHECK (expires_at > created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='特殊预约申请';
 

@@ -30,6 +30,10 @@ public interface OccupancyMapper {
     @Update("UPDATE court_slot_occupancy SET status = 'AVAILABLE', application_id = NULL WHERE application_id = #{applicationId} AND status = 'LOCKED'")
     int releaseApplication(@Param("applicationId") Long applicationId);
 
+    @Update("UPDATE court_slot_occupancy SET status = 'AVAILABLE', application_id = NULL WHERE court_id = #{courtId} AND booking_date = #{date} AND slot_id = #{slotId} AND application_id = #{applicationId} AND status = 'LOCKED'")
+    int releaseApplicationSlot(@Param("courtId") Long courtId, @Param("date") LocalDate date,
+                               @Param("slotId") Long slotId, @Param("applicationId") Long applicationId);
+
     @Select("SELECT application_id FROM court_slot_occupancy WHERE court_id = #{courtId} AND booking_date = #{date} AND slot_id = #{slotId} AND status = 'LOCKED' FOR UPDATE")
     Long lockApplicationId(@Param("courtId") Long courtId, @Param("date") LocalDate date,
                            @Param("slotId") Long slotId);

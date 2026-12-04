@@ -6,6 +6,7 @@ import com.campuscourt.backend.booking.entity.Booking;
 import com.campuscourt.backend.booking.mapper.BookingMapper;
 import com.campuscourt.backend.booking.mapper.OccupancyMapper;
 import com.campuscourt.backend.booking.service.impl.BookingServiceImpl;
+import com.campuscourt.backend.booking.vo.BookingDetailVO;
 import com.campuscourt.backend.court.mapper.SlotAvailabilityMapper;
 import com.campuscourt.backend.court.vo.SlotAvailabilityVO;
 import org.junit.jupiter.api.BeforeEach;
@@ -95,6 +96,27 @@ class BookingServiceImplTest {
         when(occupancies.releaseBooked(11L)).thenReturn(1);
         assertEquals("CANCELLED", service.cancel(11L).status());
         verify(occupancies).releaseBooked(11L);
+    }
+
+    @Test
+    void detailReturnsNamedCourtAndTimeForCurrentUser() {
+        BookingDetailVO detail = new BookingDetailVO();
+        detail.setBookingId(11L);
+        detail.setCourtName("一号场");
+        detail.setStartTime(LocalTime.of(10, 0));
+        detail.setEndTime(LocalTime.of(12, 0));
+        when(bookings.detailOwned(11L, 5L)).thenReturn(detail);
+        BookingDetailVO result = service.detail(11L);
+        assertEquals("一号场", result.getCourtName());
+        assertEquals(LocalTime.NOON, result.getEndTime());
+        verify(bookings).detailOwned(11L, 5L);
+    }
+
+    @Test
+    void detailHidesOtherUsersBooking() {
+        assertEquals(HttpStatus.NOT_FOUND,
+                assertThrows(ResponseStatusException.class, () -> service.detail(99L)).getStatusCode());
+        verify(bookings).detailOwned(99L, 5L);
     }
 
     private SlotAvailabilityVO slot(String status) {

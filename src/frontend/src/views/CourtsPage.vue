@@ -10,10 +10,22 @@ const router = useRouter()
 const courts = ref([])
 const selected = ref(null)
 const slots = ref([])
+const courtError = ref('')
+const slotError = ref('')
 const loading = ref(false)
 const busy = ref(false)
 const date = ref(formatDate(new Date()))
 const basket = ref([])
+const applicationDialog = ref(false)
+const applicationFormRef = ref(null)
+const applicationForm = ref({ applicantName: '', contactPhone: '', organization: '', activityName: '', participantCount: 1, applicationReason: '' })
+const applicationRules = {
+  applicantName: [{ required: true, message: '请填写申请人姓名', trigger: 'blur' }],
+  contactPhone: [{ required: true, pattern: /^1[3-9]\d{9}$/, message: '请填写有效的联系电话', trigger: 'blur' }],
+  activityName: [{ required: true, message: '请填写活动名称', trigger: 'blur' }],
+  participantCount: [{ required: true, type: 'number', min: 1, max: 100, message: '参与人数应为 1 到 100 人', trigger: 'change' }],
+  applicationReason: [{ required: true, min: 10, max: 1000, message: '申请理由需填写 10 到 1000 字', trigger: 'blur' }],
+}
 const dateMax = formatDate(new Date(Date.now() + 7 * 86400000))
 const availableCount = computed(() => courts.value.filter(c => c.status === 'NORMAL').length)
 const statusLabel = { NORMAL: '正常开放', TEMP_CLOSED: '临时关闭', MAINTENANCE: '维修中', DISABLED: '已停用', AVAILABLE: '可预约', LOCKED: '审核锁定', BOOKED: '已预约', NOT_OPEN: '未开放', RESTRICTED: '时段受限', COURT_CLOSED: '场地关闭', PAST: '已开始' }
@@ -27,7 +39,10 @@ function scrollToCourts() {
 }
 async function loadCourts() {
   loading.value = true
-  try { courts.value = await api.get('/courts') } finally { loading.value = false }
+  courtError.value = ''
+  try { courts.value = await api.get('/courts') }
+  catch { courtError.value = '场地加载失败，请确认后端服务和数据库连接正常。' }
+  finally { loading.value = false }
 }
 async function selectCourt(court) {
   selected.value = court
@@ -37,7 +52,9 @@ async function selectCourt(court) {
 async function loadSlots() {
   if (!selected.value || !date.value) return
   loading.value = true
+  slotError.value = ''
   try { slots.value = await api.get(`/courts/${selected.value.courtId}/slots`, { params: { date: date.value } }) }
+  catch { slotError.value = '时段加载失败，请确认后端服务和数据库连接正常。' }
   finally { loading.value = false }
 }
 function needsLogin() {
@@ -61,12 +78,20 @@ function addToBasket(slot) {
   basket.value.push(item)
   ElMessage.success('已加入特殊申请')
 }
-async function submitSpecial() {
+function openApplicationForm() {
   if (basket.value.length < 2) return ElMessage.warning('至少选择两个时段')
+  applicationForm.value.contactPhone ||= auth.user?.phone || ''
+  applicationDialog.value = true
+}
+async function submitSpecial() {
+  const valid = await applicationFormRef.value.validate().catch(() => false)
+  if (!valid) return
   busy.value = true
   try {
-    await api.post('/applications', { items: basket.value.map(({courtId, bookingDate, slotId}) => ({courtId, bookingDate, slotId})) })
+    await api.post('/applications', { ...applicationForm.value, items: basket.value.map(({courtId, bookingDate, slotId}) => ({courtId, bookingDate, slotId})) })
     basket.value = []
+    applicationDialog.value = false
+    applicationForm.value = { applicantName: '', contactPhone: '', organization: '', activityName: '', participantCount: 1, applicationReason: '' }
     ElMessage.success('申请已提交，时段已锁定，等待管理员审核')
     await loadSlots()
   } finally { busy.value = false }
@@ -96,14 +121,30 @@ onMounted(loadCourts)
           <div class="court-card-body"><div class="court-title"><h2>{{ court.courtName }}</h2><el-tag :type="court.status === 'NORMAL' ? 'success' : 'warning'" effect="light">{{ statusLabel[court.status] || court.status }}</el-tag></div><p>{{ court.location }}</p><p class="muted">{{ court.description || '标准室内羽毛球场' }}</p><span class="card-link">查看开放时段 ↗</span></div>
         </article>
       </div>
-      <el-empty v-if="!loading && !courts.length" description="暂无场地信息" />
+      <el-alert v-if="courtError" :title="courtError" type="error" show-icon :closable="false" />
+      <el-empty v-else-if="!loading && !courts.length" description="暂无场地信息，请在开发数据库导入 database/seed.sql" />
     </section>
     <section v-if="selected" id="availability" class="page availability-section">
       <div class="page-heading"><div><p class="eyebrow">LIVE AVAILABILITY</p><h1>{{ selected.courtName }} · 开放时段</h1><p class="muted">{{ selected.location }} · {{ selected.description }}</p></div><el-date-picker v-model="date" type="date" value-format="YYYY-MM-DD" :disabled-date="d => formatDate(d) < formatDate(new Date()) || formatDate(d) > dateMax" @change="loadSlots" /></div>
       <div v-loading="loading" class="slot-grid"><div v-for="slot in slots" :key="slot.slotId" class="slot-card" :class="{ unavailable: slot.status !== 'AVAILABLE' }"><div><b>{{ slot.startTime?.slice(0,5) }} — {{ slot.endTime?.slice(0,5) }}</b><small>标准 2 小时</small></div><el-tag :type="slot.status === 'AVAILABLE' ? 'success' : 'info'">{{ statusLabel[slot.status] || slot.status }}</el-tag><div v-if="slot.status === 'AVAILABLE'" class="slot-actions"><el-button type="primary" size="small" :loading="busy" @click="book(slot)">立即预约</el-button><el-button size="small" @click="addToBasket(slot)">加入特殊申请</el-button></div></div></div>
-      <el-empty v-if="!loading && !slots.length" description="该场地尚未配置标准时段" />
-      <div v-if="basket.length" class="basket panel"><b>特殊申请 · 已选 {{ basket.length }} 个时段</b><div class="basket-items"><el-tag v-for="(item,i) in basket" :key="i" closable @close="basket.splice(i,1)">{{ item.courtName }} {{ item.bookingDate }} {{ item.time }}</el-tag></div><el-button type="primary" :loading="busy" @click="submitSpecial">提交审核申请</el-button></div>
+      <el-alert v-if="slotError" :title="slotError" type="error" show-icon :closable="false" />
+      <el-empty v-else-if="!loading && !slots.length" description="该场地尚未配置标准时段，请检查开发数据库中的 slot 表" />
+      <div v-if="basket.length" class="basket panel"><b>特殊申请 · 已选 {{ basket.length }} 个时段</b><div class="basket-items"><el-tag v-for="(item,i) in basket" :key="i" closable @close="basket.splice(i,1)">{{ item.courtName }} {{ item.bookingDate }} {{ item.time }}</el-tag></div><el-button type="primary" @click="openApplicationForm">填写书面申请</el-button></div>
     </section>
+    <el-dialog v-model="applicationDialog" title="特殊场地预约申请书" width="min(640px, 96vw)">
+      <p class="muted">请填写真实联系信息和申请理由，管理员将结合活动内容与所选时段审核。</p>
+      <el-form ref="applicationFormRef" :model="applicationForm" :rules="applicationRules" label-position="top">
+        <el-form-item label="申请人姓名" prop="applicantName"><el-input v-model.trim="applicationForm.applicantName" maxlength="50" /></el-form-item>
+        <el-form-item label="联系电话" prop="contactPhone"><el-input v-model.trim="applicationForm.contactPhone" maxlength="11" /></el-form-item>
+        <el-form-item label="所属单位（选填）" prop="organization"><el-input v-model.trim="applicationForm.organization" maxlength="100" placeholder="学院、社团或部门" /></el-form-item>
+        <el-form-item label="活动名称" prop="activityName"><el-input v-model.trim="applicationForm.activityName" maxlength="100" /></el-form-item>
+        <el-form-item label="参与人数" prop="participantCount"><el-input-number v-model="applicationForm.participantCount" :min="1" :max="100" /></el-form-item>
+        <el-form-item label="申请理由" prop="applicationReason"><el-input v-model.trim="applicationForm.applicationReason" type="textarea" :rows="5" maxlength="1000" show-word-limit placeholder="说明活动目的、为何需要多个时段及相关安排（至少 10 字）" /></el-form-item>
+      </el-form>
+      <p><b>申请时段（{{ basket.length }}）</b></p>
+      <div class="basket-items"><el-tag v-for="(item,i) in basket" :key="i">{{ item.courtName }} {{ item.bookingDate }} {{ item.time }}</el-tag></div>
+      <template #footer><el-button @click="applicationDialog = false">继续修改</el-button><el-button type="primary" :loading="busy" @click="submitSpecial">提交申请</el-button></template>
+    </el-dialog>
   </div>
 </template>
 

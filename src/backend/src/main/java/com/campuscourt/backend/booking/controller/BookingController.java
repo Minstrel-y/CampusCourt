@@ -3,6 +3,7 @@ package com.campuscourt.backend.booking.controller;
 import com.campuscourt.backend.booking.dto.BookingRequest;
 import com.campuscourt.backend.booking.service.BookingService;
 import com.campuscourt.backend.booking.vo.BookingVO;
+import com.campuscourt.backend.booking.vo.BookingDetailVO;
 import com.campuscourt.backend.common.result.Result;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,11 @@ public class BookingController {
     @GetMapping("/mine")
     public Result<List<BookingVO>> mine() {
         return Result.success(bookingService.mine());
+    }
+
+    @GetMapping("/{id}")
+    public Result<BookingDetailVO> detail(@PathVariable Long id) {
+        return Result.success(bookingService.detail(id));
     }
 
     @PostMapping("/{id}/cancel")

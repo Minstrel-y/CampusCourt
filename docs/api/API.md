@@ -10,10 +10,12 @@
 | 游客 | GET `/courts`；GET `/courts/{id}` | 场地列表与详情；列表可选 `status`。 |
 | 游客 | GET `/courts/{id}/slots?date=YYYY-MM-DD` | 今天起未来七天时段状态：AVAILABLE/LOCKED/BOOKED/NOT_OPEN/RESTRICTED/COURT_CLOSED/PAST。 |
 | USER | POST `/bookings`；GET `/bookings/mine` | 普通预约 `{courtId,bookingDate,slotId}`；个人记录。 |
+| USER | GET `/bookings/{id}` | 仅本人可查看预约详情：场地名称与位置、日期、起止时间、预约类型与状态、创建/取消时间；特殊预约还返回申请号、申请人、联系电话、所属单位、活动名称、参与人数、申请理由及申请提交时间。旧申请的书面字段可能为空。其他用户的预约返回 404。 |
 | USER | POST `/bookings/{id}/cancel` | 取消本人且符合时间边界的预约。 |
-| USER | POST `/applications`；GET `/applications/mine` | 特殊申请 `{items:[{courtId,bookingDate,slotId},...]}`；个人申请。 |
+| USER | POST `/applications`；GET `/applications/mine` | 书面特殊申请 `{applicantName,contactPhone,organization?,activityName,participantCount,applicationReason,items:[{courtId,bookingDate,slotId},...]}`；个人申请。联系电话为 11 位手机号，参与人数 1–100，申请理由 10–1000 字。 |
+| USER | PUT `/applications/{id}`；POST `/applications/{id}/cancel` | 本人可在待审核且未超时期间编辑申请书及全部申请时段，或取消整条申请；编辑请求体与提交相同。编辑时增删时段与占用锁在同一事务处理；取消释放全部占用。已审核、已失效或已取消的申请返回 409。 |
 | USER/ADMIN | GET `/applications/{id}/items` | 本人或管理员查看申请时段。 |
-| ADMIN | GET `/applications/pending`；POST `/applications/{id}/review` | 待审列表；审核 `{approved,reason?}`。拒绝需原因。 |
+| ADMIN | GET `/applications/pending`；POST `/applications/{id}/review` | 待审列表含申请人、联系方式、单位、活动、人数及理由；审核 `{approved,reason?}`。拒绝需原因。 |
 | 已登录 | GET `/notifications/mine`；POST `/notifications/{id}/read` | 本人消息与已读。 |
 | 已登录 | POST `/faults` | 故障申报 `{courtId,faultType,description}`。 |
 | INSPECTOR/ADMIN | GET `/faults`；GET `/faults/{id}/inspections` | 申报与核查记录。 |

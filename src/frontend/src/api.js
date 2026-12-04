@@ -10,6 +10,10 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response.data.data,
   (error) => {
+    if (error.response?.status === 401 && error.config?.headers?.satoken) {
+      localStorage.removeItem('campuscourt-token')
+      window.dispatchEvent(new Event('campuscourt-auth-expired'))
+    }
     ElMessage.error(error.response?.data?.message || (error.response ? '请求失败' : '无法连接服务器'))
     return Promise.reject(error)
   },
