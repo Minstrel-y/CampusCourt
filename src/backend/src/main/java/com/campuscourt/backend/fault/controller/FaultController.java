@@ -4,6 +4,8 @@ import com.campuscourt.backend.common.result.Result;
 import com.campuscourt.backend.fault.dto.FaultReportRequest;
 import com.campuscourt.backend.fault.dto.InspectionRequest;
 import com.campuscourt.backend.fault.dto.MaintenanceRequest;
+import com.campuscourt.backend.fault.dto.RejectMaintenanceRequest;
+import com.campuscourt.backend.fault.dto.ExtendMaintenanceRequest;
 import com.campuscourt.backend.fault.entity.FaultReport;
 import com.campuscourt.backend.fault.entity.InspectionRecord;
 import com.campuscourt.backend.fault.entity.MaintenanceRecord;
@@ -48,9 +50,21 @@ public class FaultController {
         return Result.success(service.confirmMaintenance(request));
     }
 
+    @PostMapping("/{id}/reject-maintenance")
+    public Result<FaultReport> rejectMaintenance(@PathVariable Long id,
+                                                  @Valid @RequestBody RejectMaintenanceRequest request) {
+        return Result.success(service.rejectMaintenance(id, request));
+    }
+
     @GetMapping("/maintenance")
     public Result<List<MaintenanceRecord>> maintenances() {
         return Result.success(service.maintenances());
+    }
+
+    @PutMapping("/maintenance/{id}/end-time")
+    public Result<MaintenanceRecord> extendMaintenance(@PathVariable Long id,
+            @Valid @RequestBody ExtendMaintenanceRequest request) {
+        return Result.success(service.extendMaintenance(id, request));
     }
 
     @PostMapping("/maintenance/{id}/complete")

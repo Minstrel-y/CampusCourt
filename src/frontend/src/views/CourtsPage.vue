@@ -27,8 +27,8 @@ const applicationRules = {
   applicationReason: [{ required: true, min: 10, max: 1000, message: '申请理由需填写 10 到 1000 字', trigger: 'blur' }],
 }
 const dateMax = formatDate(new Date(Date.now() + 7 * 86400000))
-const availableCount = computed(() => courts.value.filter(c => c.status === 'NORMAL').length)
-const statusLabel = { NORMAL: '正常开放', TEMP_CLOSED: '临时关闭', MAINTENANCE: '维修中', DISABLED: '已停用', AVAILABLE: '可预约', LOCKED: '审核锁定', BOOKED: '已预约', NOT_OPEN: '未开放', RESTRICTED: '时段受限', COURT_CLOSED: '场地关闭', PAST: '已开始' }
+const availableCount = computed(() => courts.value.filter(c => c.status !== 'DISABLED').length)
+const statusLabel = { NORMAL: '可按时段预约', TEMP_CLOSED: '按时段查看', MAINTENANCE: '维修时段受限', DISABLED: '已停用', AVAILABLE: '可预约', LOCKED: '审核锁定', BOOKED: '已预约', NOT_OPEN: '未开放', RESTRICTED: '时段受限', COURT_CLOSED: '场地关闭', PAST: '已开始' }
 
 function formatDate(value) {
   const d = new Date(value)
@@ -118,7 +118,7 @@ onMounted(loadCourts)
       <div v-loading="loading" class="card-grid">
         <article v-for="(court, index) in courts" :key="court.courtId" class="court-card" @click="selectCourt(court)">
           <div class="court-card-art" :class="`tone-${index % 3}`"><span class="court-number">0{{ index + 1 }}</span><div class="court-lines"></div></div>
-          <div class="court-card-body"><div class="court-title"><h2>{{ court.courtName }}</h2><el-tag :type="court.status === 'NORMAL' ? 'success' : 'warning'" effect="light">{{ statusLabel[court.status] || court.status }}</el-tag></div><p>{{ court.location }}</p><p class="muted">{{ court.description || '标准室内羽毛球场' }}</p><span class="card-link">查看开放时段 ↗</span></div>
+          <div class="court-card-body"><div class="court-title"><h2>{{ court.courtName }}</h2><el-tag :type="court.status === 'DISABLED' ? 'warning' : 'success'" effect="light">{{ statusLabel[court.status] || court.status }}</el-tag></div><p>{{ court.location }}</p><p class="muted">{{ court.description || '标准室内羽毛球场' }}</p><span class="card-link">查看开放时段 ↗</span></div>
         </article>
       </div>
       <el-alert v-if="courtError" :title="courtError" type="error" show-icon :closable="false" />

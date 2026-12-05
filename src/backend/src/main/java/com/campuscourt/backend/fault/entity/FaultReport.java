@@ -16,5 +16,8 @@ public class FaultReport {
     private String faultType;
     private String description;
     private String status;
+    private String adminReason;
+    private Long reviewedBy;
+    private LocalDateTime reviewedAt;
     private LocalDateTime createdAt;
 }

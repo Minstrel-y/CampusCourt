@@ -13,6 +13,9 @@ public interface NotificationMapper extends BaseMapper<Notification> {
     @Select("SELECT user_id FROM sys_user WHERE role = 'ADMIN' AND status = 'ACTIVE'")
     List<Long> adminIds();
 
+    @Select("SELECT user_id FROM sys_user WHERE role = 'INSPECTOR' AND status = 'ACTIVE'")
+    List<Long> inspectorIds();
+
     @Select("SELECT COUNT(*) FROM notification WHERE user_id = #{userId} AND title = #{title} AND content = #{content}")
     int countExact(@Param("userId") Long userId, @Param("title") String title, @Param("content") String content);
 

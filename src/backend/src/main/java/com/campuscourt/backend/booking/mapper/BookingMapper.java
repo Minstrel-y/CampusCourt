@@ -48,7 +48,8 @@ public interface BookingMapper extends BaseMapper<Booking> {
     @Select("SELECT user_id FROM sys_user WHERE user_id = #{userId} AND status = 'ACTIVE' FOR UPDATE")
     Long lockUser(@Param("userId") Long userId);
 
-    @Select("SELECT court_id FROM court WHERE court_id = #{courtId} AND status = 'NORMAL' FOR UPDATE")
+    // 维修范围由 court_slot_restriction 判定；旧 TEMP_CLOSED/MAINTENANCE 不再全局拦截。
+    @Select("SELECT court_id FROM court WHERE court_id = #{courtId} AND status <> 'DISABLED' FOR UPDATE")
     Long lockNormalCourt(@Param("courtId") Long courtId);
 
     @Select("SELECT court_id FROM court WHERE court_id = #{courtId} FOR UPDATE")

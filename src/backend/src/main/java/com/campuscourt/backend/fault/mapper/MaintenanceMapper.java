@@ -40,6 +40,14 @@ public interface MaintenanceMapper extends BaseMapper<MaintenanceRecord> {
                  @Param("start") LocalDateTime start, @Param("end") LocalDateTime end,
                  @Param("reason") String reason);
 
+    @Update("UPDATE maintenance_record SET end_time = #{newEnd}, description = #{description} WHERE maintenance_id = #{id} AND status = 'IN_PROGRESS' AND end_time = #{oldEnd}")
+    int extend(@Param("id") Long id, @Param("oldEnd") LocalDateTime oldEnd,
+               @Param("newEnd") LocalDateTime newEnd, @Param("description") String description);
+
+    @Update("UPDATE court_slot_restriction SET end_at = #{newEnd} WHERE maintenance_id = #{id} AND restriction_type = 'MAINTENANCE' AND status = 'ACTIVE' AND end_at = #{oldEnd}")
+    int extendRestriction(@Param("id") Long id, @Param("oldEnd") LocalDateTime oldEnd,
+                          @Param("newEnd") LocalDateTime newEnd);
+
     @Update("UPDATE maintenance_record SET status = 'COMPLETED', completed_at = NOW() WHERE maintenance_id = #{id} AND status = 'IN_PROGRESS'")
     int complete(@Param("id") Long id);
 

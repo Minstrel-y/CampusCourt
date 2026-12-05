@@ -11,7 +11,8 @@ public interface SlotAvailabilityMapper {
     @Select("""
             SELECT s.slot_id, s.start_time, s.end_time,
               CASE
-                WHEN c.status <> 'NORMAL' THEN 'COURT_CLOSED'
+                -- 维修只由下面的时间限制判定；旧场地状态不可造成全天关闭。
+                WHEN c.status = 'DISABLED' THEN 'COURT_CLOSED'
                 WHEN NOT EXISTS (
                   SELECT 1 FROM court_opening_rule r
                   WHERE r.court_id = c.court_id AND r.weekday = #{weekday}

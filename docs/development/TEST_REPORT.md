@@ -1,6 +1,6 @@
 # CampusCourt 测试记录
 
-更新日期：2026-12-03。只记录实际执行结果。
+更新日期：2026-12-04。只记录实际执行结果。
 
 | 阶段 | 命令或检查 | 结果 |
 | --- | --- | --- |
@@ -34,9 +34,12 @@
 | E–H | `cd src/backend && mvn -q test`、`mvn -q -DskipTests package`；`cd src/frontend && npm run build`；`git diff --check` | 均通过，退出码 0；当前后端测试 46 项，其中申请服务 14 项。新增测试覆盖本人取消并释放占用、越权拒绝、重复取消、编辑替换时段、审核快照冲突。未连接真实 MySQL，不能据此宣称数据库迁移或并发联调通过。 |
 | D–H | `cd src/backend && mvn -q test`、`mvn -q -DskipTests package`；`cd src/frontend && npm run build`；`git diff --check` | 均通过；当前后端 48 项测试，其中预约服务 7 项。新增测试确认详情按当前用户查询、其他用户记录返回 404。详情 SQL 与真实 MySQL 页面尚未联调。 |
 | D–H | `cd src/backend && mvn -q test`、`mvn -q -DskipTests package`；`cd src/frontend && npm run build`；`git diff --check` | 均通过；详情接口新增书面申请字段映射，页面展示人数及原申请信息。无真实 MySQL 凭据，未执行线上/本机数据库查询与页面联调。 |
+| F–H | `cd src/backend && mvn -q -Dtest=FaultServiceImplTest,FaultReviewSchemaMigratorTest test`；`mvn -q test`；`mvn -q -DskipTests package`；`cd src/frontend && npm run build`；`git diff --check` | 均通过；当前后端 54 项测试，其中故障服务 8 项、审核字段迁移计划 2 项。覆盖检查员自报、已有临时关闭不重复关闭、管理员不确认及多报告保留关闭状态。未连接实际 MySQL，不能确认迁移和并发锁行为。 |
+| F–H | `cd src/backend && mvn -q -Dtest=FaultServiceImplTest,BookingServiceImplTest,ApplicationServiceImplTest test`；`mvn -q test`；`mvn -q -DskipTests package`；`cd src/frontend && npm run build`；`git diff --check` | 均通过。已改为核查不全局关闭、确认维修只写指定时间限制、完成只释放本次限制；预约与特殊申请依时段可用性及 `[start,end)` 重叠判断。无真实 MySQL 凭据，未实测跨日期/边界 SQL 和历史场地状态。 |
+| F–H | `cd src/backend && mvn -q -Dtest=FaultServiceImplTest test`；`mvn -q test`；`mvn -q -DskipTests package`；`cd src/frontend && npm run build`；`git diff --check` | 均通过；当前后端 57 项测试。新增测试覆盖维修延期只查询新增区间、取消新受影响预约、使待审申请失效、旧截止冲突、已完成及缩短时间拒绝。未在实际 MySQL 验证两表更新的事务回滚与并发。 |
 | B–C | `cd src/backend && mvn -o -q -DskipTests package` | 通过。 |
 | 基线前端 | `cd src/frontend && npm run build` | 通过；当前仍为 Vite 初始页面，不能视为业务联调。 |
 
 待验证：独立 MySQL 测试环境中的接口、事务、并发及前后端联调。以上单元测试不能证明实际 MySQL 行锁或 SQL 映射正确性。
 
-说明：`mvn -o clean test` 因离线 Maven 缓存缺少 clean 插件未运行；之前删除的旧 `BackendApplicationTests` 报告文件仍残留在 `target/surefire-reports`。当前测试源码包含 38 个 `@Test`，不包含该旧报告。
+说明：`mvn -o clean test` 因离线 Maven 缓存缺少 clean 插件未运行；之前删除的旧 `BackendApplicationTests` 报告文件仍残留在 `target/surefire-reports`。当前测试源码包含 57 个 `@Test`，不包含该旧报告。

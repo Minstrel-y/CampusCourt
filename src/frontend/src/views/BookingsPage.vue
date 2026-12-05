@@ -187,7 +187,7 @@ onMounted(load)
       <h3>申请时段（至少 2 个）</h3>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px"><el-tag v-for="(item, index) in editItems" :key="`${item.courtId}-${item.bookingDate}-${item.slotId}`" closable @close="editItems.splice(index, 1)">{{ courtName(item.courtId) }} · {{ item.bookingDate }} · 时段 {{ item.slotId }}</el-tag></div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center">
-        <el-select v-model="editCourtId" placeholder="选择场地" style="width:145px" @change="loadEditSlots"><el-option v-for="court in courts.filter(value => value.status === 'NORMAL')" :key="court.courtId" :label="court.courtName" :value="court.courtId" /></el-select>
+        <el-select v-model="editCourtId" placeholder="选择场地" style="width:145px" @change="loadEditSlots"><el-option v-for="court in courts.filter(value => value.status !== 'DISABLED')" :key="court.courtId" :label="court.courtName" :value="court.courtId" /></el-select>
         <el-date-picker v-model="editDate" type="date" value-format="YYYY-MM-DD" placeholder="选择日期" :disabled-date="dateDisabled" style="width:160px" @change="loadEditSlots" />
         <el-select v-model="editSlotId" placeholder="选择时段" style="width:160px"><el-option v-for="slot in editSlots.filter(value => value.status === 'AVAILABLE')" :key="slot.slotId" :label="`${slot.startTime?.slice(0, 5)}–${slot.endTime?.slice(0, 5)}`" :value="slot.slotId" /></el-select>
         <el-button @click="addEditSlot">添加时段</el-button>

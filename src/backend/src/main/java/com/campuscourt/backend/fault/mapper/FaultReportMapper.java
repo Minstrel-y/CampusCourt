@@ -12,10 +12,16 @@ public interface FaultReportMapper extends BaseMapper<FaultReport> {
     @Update("UPDATE fault_report SET status = #{next} WHERE report_id = #{id} AND status = #{current}")
     int transition(@Param("id") Long id, @Param("current") String current, @Param("next") String next);
 
-    @Update("UPDATE court SET status = #{next} WHERE court_id = #{courtId} AND status = #{current}")
-    int transitionCourt(@Param("courtId") Long courtId, @Param("current") String current,
-                        @Param("next") String next);
+    @Update("UPDATE fault_report SET status = 'CLOSED', admin_reason = #{reason}, reviewed_by = #{adminId}, reviewed_at = NOW() WHERE report_id = #{id} AND status = 'PENDING_ADMIN'")
+    int rejectMaintenance(@Param("id") Long id, @Param("adminId") Long adminId, @Param("reason") String reason);
+
+    @Update("UPDATE fault_report SET status = 'MAINTENANCE', reviewed_by = #{adminId}, reviewed_at = NOW() WHERE report_id = #{id} AND status = 'PENDING_ADMIN'")
+    int confirmMaintenance(@Param("id") Long id, @Param("adminId") Long adminId);
 
     @Select("SELECT court_id FROM court WHERE court_id = #{courtId} FOR UPDATE")
     Long lockCourt(@Param("courtId") Long courtId);
+
+    @Select("SELECT status FROM court WHERE court_id = #{courtId}")
+    String courtStatus(@Param("courtId") Long courtId);
+
 }

@@ -17,10 +17,11 @@
 | USER/ADMIN | GET `/applications/{id}/items` | 本人或管理员查看申请时段。 |
 | ADMIN | GET `/applications/pending`；POST `/applications/{id}/review` | 待审列表含申请人、联系方式、单位、活动、人数及理由；审核 `{approved,reason?}`。拒绝需原因。 |
 | 已登录 | GET `/notifications/mine`；POST `/notifications/{id}/read` | 本人消息与已读。 |
-| 已登录 | POST `/faults` | 故障申报 `{courtId,faultType,description}`。 |
+| USER/INSPECTOR/ADMIN | POST `/faults` | 故障申报 `{courtId,faultType,description}`；INSPECTOR 可提交自己的报告。保存为待核查并通知检查员，提交本身不关闭场地。 |
 | INSPECTOR/ADMIN | GET `/faults`；GET `/faults/{id}/inspections` | 申报与核查记录。 |
-| INSPECTOR | POST `/faults/{id}/inspect` | 核查 `{result,description?}`，result 为 NO_FAULT/GENERAL_FAULT/EMERGENCY_FAULT。 |
-| ADMIN | POST `/faults/maintenance`；POST `/faults/maintenance/{id}/complete` | 维修确认 `{inspectionId,startTime,endTime,description?}`；确认完成恢复开放。 |
+| INSPECTOR | POST `/faults/{id}/inspect` | 现场核查 `{result,description}`，result 为 NO_FAULT/GENERAL_FAULT/EMERGENCY_FAULT。确认故障后通知管理员；不全场全天关闭，也不取消已有预约。 |
+| ADMIN | POST `/faults/maintenance`；POST `/faults/{id}/reject-maintenance`；POST `/faults/maintenance/{id}/complete` | 确认维修 `{inspectionId,startTime,endTime,description?}`，只限制与 `[startTime,endTime)` 重叠的时段并处理受影响预约；不确认维修 `{reason}` 保存审核意见；完成维修解除该次限制。 |
+| ADMIN | PUT `/faults/maintenance/{id}/end-time` | 进行中维修延长截止时间 `{expectedEndTime,newEndTime,reason}`。新截止必须晚于当前截止且在未来；原截止已变化返回 409。单事务更新维修记录、时间限制，并处理新增区间 `[旧截止,新截止)` 重叠的预约与待审核申请。 |
 | INSPECTOR/ADMIN | GET `/faults/maintenance` | 维修记录。 |
 | ADMIN | GET `/admin/bookings`；POST `/admin/bookings/{id}/cancel` | 全部预约记录；管理员取消有效预约并通知用户。 |
 | ADMIN | POST `/admin/courts`；PUT `/admin/courts/{id}` | 新建和修改场地 `{courtName,location,description?}`。 |

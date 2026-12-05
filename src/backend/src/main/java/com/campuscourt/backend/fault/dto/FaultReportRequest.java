@@ -7,5 +7,5 @@ import jakarta.validation.constraints.Size;
 
 public record FaultReportRequest(@NotNull @Positive Long courtId,
                                  @NotBlank @Size(max = 30) String faultType,
-                                 @NotBlank String description) {
+                                 @NotBlank @Size(max = 2000) String description) {
 }
